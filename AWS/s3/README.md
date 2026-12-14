@@ -1,0 +1,56 @@
+# 02 • Recuperação de um backup privado no Amazon S3
+
+[Voltar aos laboratórios](../) · [Código da função backup](../labs.py)
+
+**Cenário.** Um arquivo de configuração desapareceu do diretório local. Para restaurar o serviço, é preciso recuperar a cópia do bucket e comprovar que os bytes são os mesmos.
+
+## Fluxo
+
+1. Criar um bucket temporário e verificar as quatro opções de bloqueio de acesso público.
+2. Gerar um JSON de teste e calcular o SHA-256 antes do envio.
+3. Enviar o arquivo para a chave `backup/config.json` com criptografia SSE-S3. Consultar os metadados para confirmar o algoritmo e o tamanho.
+4. Remover apenas a cópia sintética do diretório temporário. Baixar o objeto e comparar os hashes.
+5. Remover o objeto e depois o bucket. O código não esvazia buckets existentes.
+
+## Pelo terminal
+
+Na raiz do repositório, com a conta educacional configurada, execute:
+
+```bash
+python3 AWS/labs.py --regiao us-west-2 --projeto s3 --pausa
+```
+
+| AWS CLI | O que observar |
+| --- | --- |
+| `s3api create-bucket` | Nome exclusivo e região |
+| `s3api get-public-access-block` | Todos os quatro campos verdadeiros |
+| `s3api put-object` e `head-object` | Chave, tamanho e criptografia AES256 |
+| `s3api get-object` | Arquivo restaurado e SHA-256 igual ao original |
+| `s3api delete-object` e `delete-bucket` | Remoção em ordem de dependência |
+
+## Pelo console
+
+Para conferir o mesmo teste, abra **S3 → Buckets de uso geral** e procure o nome exibido pelo script durante a pausa. Em **Permissões**, confira o bloqueio de acesso público. Em **Objetos → backup/ → config.json → Propriedades**, confira o tamanho e a criptografia.
+
+Para refazer manualmente em outra sessão:
+
+1. Crie um bucket de uso geral com nome único, ACLs desativadas, bloqueio público integral, SSE-S3 e versionamento desativado neste exercício.
+2. Crie uma pasta chamada `backup`. Em um diretório vazio do WSL, gere o arquivo de teste e registre o hash.
+
+```bash
+printf '%s\n' '{"env":"lab","port":8080}' > config.json
+sha256sum config.json
+```
+
+3. Carregue o arquivo na pasta. Baixe o objeto para outro diretório e compare o SHA-256 do download com o valor inicial. Preserve o original até concluir a comparação.
+4. Exclua o objeto e a pasta de teste antes de remover o bucket criado por você.
+
+## Diagnóstico
+
+**A cópia foi baixada, mas o hash mudou.** Verifique a chave, o conteúdo e as quebras de linha. O texto pode parecer igual e ter bytes diferentes. Não use o ETag como substituto universal do SHA-256.
+
+**AccessDenied.** Verifique se a sessão temporária ainda vale e se o papel permite a operação indicada. Não é necessário tornar o bucket público para restaurar o objeto.
+
+**Limite do teste.** Esta cópia protege contra perda local. Se o próprio objeto for sobrescrito, sem versionamento o procedimento não recupera a versão anterior.
+
+[Documentação sobre bloqueio público](https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html) · [Criptografia SSE-S3](https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingServerSideEncryption.html)
