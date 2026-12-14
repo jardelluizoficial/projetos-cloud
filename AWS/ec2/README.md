@@ -4,6 +4,22 @@
 
 **Cenário.** A instância Linux está em execução, mas isso basta para saber que a aplicação funciona? O teste verifica a página pela rede e procura um identificador específico daquela implantação.
 
+## Evidências
+
+Em 14/12/2026 foram executados dois testes no sandbox. Os recortes são da primeira execução. [Ver medições da segunda](../execucao.md).
+
+**1. Infraestrutura.** A t3.micro em us-west-2c passou nas três verificações de status. O teste HTTP a seguir verificou a aplicação.
+
+![Estado da instância e verificações](ec2-instancia.jpg)
+
+**2. Diagnóstico.** A URL `/ausente.html` retornou 404. Houve resposta HTTP, então o caminho até o servidor funcionou.
+
+![Resposta de arquivo inexistente](ec2-404.jpg)
+
+**3. Correção.** Na mesma porta, `/index.html` retornou 200. A página continha o identificador gerado para o teste. Nenhuma regra de rede precisou mudar.
+
+![Página servida pela EC2](ec2-pagina.jpg)
+
 ## Arquitetura
 
 O cliente WSL faz uma requisição HTTP para a porta TCP 8080 do IPv4 público da instância. O Security Group aceita apenas a origem atual do cliente em /32. Não há acesso SSH. A instância usa Amazon Linux 2023, IMDSv2 obrigatório e um volume raiz gp3 de 8 GiB com exclusão no encerramento.

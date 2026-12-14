@@ -4,6 +4,22 @@
 
 **Cenário.** Um arquivo de configuração desapareceu do diretório local. Para restaurar o serviço, é preciso recuperar a cópia do bucket e comprovar que os bytes são os mesmos.
 
+## Evidências
+
+Em 14/12/2026, a recuperação produziu o mesmo SHA-256 nas duas execuções. O tempo medido foi de 1,07 s na primeira e 1,01 s na segunda. [Ver registro e hash](../execucao.md).
+
+**1.** Arquivo de 26 bytes sob o prefixo `backup/` no bucket temporário.
+
+![Objeto config.json no S3](s3-objeto.jpg)
+
+**2.** As quatro opções de bloqueio público estavam ativas. Elas restringem acesso público por ACLs e políticas.
+
+![Quatro bloqueios ativos](s3-bloqueio.jpg)
+
+**3.** A propriedade do objeto confirma criptografia em repouso com chaves gerenciadas pelo S3. A integridade foi verificada separadamente pela comparação dos hashes.
+
+![Criptografia do objeto](s3-criptografia.jpg)
+
 ## Fluxo
 
 1. Criar um bucket temporário e verificar as quatro opções de bloqueio de acesso público.
