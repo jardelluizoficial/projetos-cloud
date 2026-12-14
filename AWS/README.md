@@ -18,6 +18,12 @@ python3 AWS/labs.py --regiao us-west-2 --pausa
 3. Durante a pausa de até cinco minutos, procure o nome `edn-lab-…` no console. Não altere os recursos durante a execução. Pressione Enter para adiantar a limpeza.
 4. Confira as mensagens finais e revise o console. O resumo local em `AWS/resultado-local.txt` é substituído a cada execução e fica fora do Git.
 
+## Por que Oregon?
+
+Os dados são sintéticos, o ambiente é temporário e o objetivo é validar recuperação e conectividade. Oregon (us-west-2) é a região da sessão de laboratório usada como referência. Todos os recursos de uma execução permanecem na mesma região. A região é um argumento do programa, sem dependência de um ID de AMI fixo.
+
+Para uma aplicação voltada ao Brasil, a comparação começaria por São Paulo (sa-east-1). Antes de decidir, seria preciso verificar as permissões da conta, residência dos dados, serviços disponíveis, preço e tempo de resposta medido de uma rede representativa dos usuários. Este laboratório não afirma que uma região seja mais barata ou mais rápida.
+
 ## Custos e limites
 
 A execução pode consumir créditos de EC2, volume EBS gp3 de 8 GiB, IPv4 público, requisições e armazenamento S3. O custo varia com região e tempo ativo. A pausa é opcional. Evite executar os dois modos ao mesmo tempo.

@@ -45,6 +45,17 @@ curl -i --max-time 5 http://IP_PUBLICO:8080/
 
 6. Encerre a instância, confira a remoção do volume raiz e exclua o grupo dedicado. Não remova a VPC nem a sub-rede compartilhada.
 
+## Incidente simulado • link incorreto
+
+Após confirmar que a página inicial está pronta, o programa faz duas novas requisições ao mesmo servidor.
+
+| Caminho | Esperado | Interpretação |
+| --- | --- | --- |
+| `/ausente.html` | HTTP 404 | O servidor respondeu. O arquivo solicitado não existe. |
+| `/index.html` | HTTP 200 e marcador correto | Corrigir o caminho resolveu o problema sem alterar a rede. |
+
+Se o usuário recebeu 404, a primeira ação é conferir a URL e o conteúdo publicado. Abrir novas portas não corrige o caminho. O tempo de cada chamada inclui o início do processo curl e a transferência da resposta. Duas amostras não são um benchmark entre regiões.
+
 ## Como investigar falhas
 
 - **Timeout:** confira o IPv4 de saída atual, a origem /32, a porta e a rota da sub-rede. Uma VPN pode mudar o IP.

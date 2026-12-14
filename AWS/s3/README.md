@@ -9,7 +9,7 @@
 1. Criar um bucket temporário e verificar as quatro opções de bloqueio de acesso público.
 2. Gerar um JSON de teste e calcular o SHA-256 antes do envio.
 3. Enviar o arquivo para a chave `backup/config.json` com criptografia SSE-S3. Consultar os metadados para confirmar o algoritmo e o tamanho.
-4. Remover apenas a cópia sintética do diretório temporário. Baixar o objeto e comparar os hashes.
+4. Simular uma alteração local na porta de 8080 para 0. Detectar a divergência de SHA-256, remover apenas o arquivo sintético e restaurar o original. Medir o tempo até a validação.
 5. Remover o objeto e depois o bucket. O código não esvazia buckets existentes.
 
 ## Pelo terminal
@@ -44,6 +44,10 @@ sha256sum config.json
 
 3. Carregue o arquivo na pasta. Baixe o objeto para outro diretório e compare o SHA-256 do download com o valor inicial. Preserve o original até concluir a comparação.
 4. Exclua o objeto e a pasta de teste antes de remover o bucket criado por você.
+
+## O que o teste comprova
+
+O hash de referência é calculado antes da alteração. Uma divergência acusa mudança nos bytes, sem explicar a causa. Após a restauração, o script exige igualdade com o hash original. O tempo registrado cobre a remoção local, a chamada à CLI, o download e a validação. Não representa o tempo de recuperação de uma aplicação inteira.
 
 ## Diagnóstico
 

@@ -49,12 +49,17 @@ class LabTests(unittest.TestCase):
 
     def simulate(self, response=None):
         result = SimpleNamespace(returncode=0, stdout=response or "<code>" + labs.TAG + "</code>\n200")
+        def curl(argv, **kwargs):
+            if argv[-1].endswith("/ausente.html"):
+                return SimpleNamespace(returncode=0, stdout="ausente\n404")
+            return result
+
         with contextlib.ExitStack() as ctx:
             for key, value in [("labs.REPORT", self.report), ("labs.aws", self.api),
                                ("builtins.input", lambda _: "EDN"),
                                ("labs.sys.argv", ["labs.py", "--regiao", "us-west-2"]),
                                ("labs.subprocess.check_output", lambda *a, **k: "8.8.8.8"),
-                               ("labs.subprocess.run", lambda *a, **k: result),
+                               ("labs.subprocess.run", curl),
                                ("labs.time.sleep", lambda _: None)]:
                 ctx.enter_context(patch(key, value))
             ctx.enter_context(contextlib.redirect_stdout(io.StringIO()))
@@ -62,6 +67,10 @@ class LabTests(unittest.TestCase):
 
     def test_ok(self):
         self.assertEqual(self.simulate(), 0)
+        summary = self.report.read_text(encoding="utf-8")
+        self.assertIn("Alteração local detectada", summary)
+        self.assertIn("GET /ausente.html | HTTP 404", summary)
+        self.assertIn("GET /index.html | HTTP 200", summary)
         self.assertEqual(self.calls[-5:], ["terminate-instances", "wait", "delete-security-group",
                                            "delete-object", "delete-bucket"])
 

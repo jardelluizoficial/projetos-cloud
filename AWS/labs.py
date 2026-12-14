@@ -64,10 +64,17 @@ def backup(cleanup):
         if meta.get("ServerSideEncryption") != "AES256":
             raise RuntimeError("Criptografia SSE-S3 não confirmada")
         log("S3 | backup/config.json | SSE-S3 (AES256) | " + str(meta["ContentLength"]) + " bytes")
+        # Simular configuração local danificada antes de restaurar a cópia.
+        source.write_bytes(b'{"env":"lab","port":0}\n')
+        if hashlib.sha256(source.read_bytes()).hexdigest() == digest:
+            raise RuntimeError("Falha ao simular corrupção local")
+        log("S3 | Alteração local detectada pelo SHA-256")
+        start = time.monotonic()
         source.unlink()  # somente o arquivo sintético no diretório temporário
         aws("s3api", "get-object", *obj, str(source))
         if hashlib.sha256(source.read_bytes()).hexdigest() != digest:
             raise RuntimeError("O arquivo recuperado difere do original")
+        log(f"S3 | Download e verificação em {time.monotonic()-start:.2f} s")
         log("S3 | Restauração OK | SHA-256 idêntico | " + digest)
 
 
@@ -139,9 +146,22 @@ def web(cleanup):
                             "--write-out", "\n%{http_code}", url], capture_output=True, text=True)
         if r.returncode == 0 and r.stdout.endswith("\n200") and f"<code>{TAG}</code>" in r.stdout:
             log("EC2 | HTTP 200 OK | marcador da execução confirmado externamente via curl")
-            return
+            break
         time.sleep(4)
-    raise RuntimeError("Sem resposta HTTP 200 com o marcador. Verifique rota, IP e cloud-init.")
+    else:
+        raise RuntimeError("Sem resposta HTTP 200 com o marcador. Verifique rota, IP e cloud-init.")
+
+    # Mesma origem e porta. Só o caminho muda. O servidor precisa responder nos dois casos.
+    for path, expected in [("ausente.html", "404"), ("index.html", "200")]:
+        t0 = time.monotonic()
+        probe = subprocess.run(["curl", "-sS", "--noproxy", "*", "--max-time", "6",
+                                "--write-out", "\\n%{http_code}", url + path],
+                               capture_output=True, text=True)
+        body, _, status = probe.stdout.rpartition("\n")
+        if probe.returncode or status != expected or (expected == "200" and f"<code>{TAG}</code>" not in body):
+            raise RuntimeError(f"Resposta inesperada em /{path}. Esperado HTTP {expected}.")
+        elapsed = round((time.monotonic() - t0) * 1000)
+        log(f"EC2 | GET /{path} | HTTP {status} | {elapsed} ms incluindo o processo curl")
 
 
 def main():
